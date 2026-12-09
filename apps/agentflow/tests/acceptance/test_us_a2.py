@@ -36,7 +36,7 @@ def _auth(token: str) -> dict[str, str]:
 
 
 class FakeMasker:
-    def mask(self, text: str) -> str:
+    def mask(self, text: str, token: str) -> str:
         return text.replace("DE89370400440532013000", "[IBAN]")
 
 

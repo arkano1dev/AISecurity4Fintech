@@ -1,7 +1,34 @@
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
+
+_SENSITIVE_KEY_PARTS = (
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "authorization",
+    "credential",
+    "card",
+    "cvv",
+    "pan",
+    "ssn",
+)
+
+
+def _is_sensitive(key: str) -> bool:
+    lowered = key.lower()
+    return any(part in lowered for part in _SENSITIVE_KEY_PARTS)
+
+
+def _format_value(value: Any) -> str:
+    if isinstance(value, (dict, list, tuple)):
+        return json.dumps(value, default=str)
+    return str(value)
 
 
 def configure_logging(level: str = "INFO") -> None:
@@ -17,10 +44,14 @@ def configure_logging(level: str = "INFO") -> None:
 
 
 def log_event(event: str, **fields: Any) -> None:
-    """Emit a simple structured event.
+    """Emit a structured event, redacting sensitive field values.
 
-    This is a lightweight helper for consistent event logging and is covered by the
-    platform's operational requirements.
+    Values under sensitive keys (password, token, secret, card, ...) are never
+    written to the log; compound values are serialized as JSON rather than the
+    Python repr, so structured data stays machine-readable.
     """
-    payload = ", ".join(f"{key}={value}" for key, value in fields.items())
-    logging.info("%s %s", event, payload)
+    parts = [
+        f"{key}=[REDACTED]" if _is_sensitive(key) else f"{key}={_format_value(value)}"
+        for key, value in fields.items()
+    ]
+    logging.info("%s %s", event, ", ".join(parts))

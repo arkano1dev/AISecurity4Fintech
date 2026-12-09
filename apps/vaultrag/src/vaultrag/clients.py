@@ -6,7 +6,7 @@ import httpx
 
 
 class Masker(Protocol):
-    def mask(self, text: str) -> str: ...
+    def mask(self, text: str, token: str) -> str: ...
 
 
 class Auditor(Protocol):
@@ -20,15 +20,25 @@ class PiiClient:
         self.base_url = base_url.rstrip("/")
         self._client = client
 
-    def mask(self, text: str) -> str:
-        response = self._post("/pii/mask", json={"text": text})
+    def mask(self, text: str, token: str) -> str:
+        response = self._post(
+            "/pii/mask",
+            json={"text": text},
+            headers={"Authorization": f"Bearer {token}"},
+        )
         response.raise_for_status()
         return str(response.json()["redacted"])
 
-    def _post(self, path: str, json: dict[str, Any]) -> httpx.Response:
+    def _post(
+        self,
+        path: str,
+        json: dict[str, Any],
+        *,
+        headers: dict[str, str] | None = None,
+    ) -> httpx.Response:
         if self._client is not None:
-            return self._client.post(path, json=json, timeout=10.0)
-        return httpx.post(f"{self.base_url}{path}", json=json, timeout=10.0)
+            return self._client.post(path, json=json, timeout=10.0, headers=headers)
+        return httpx.post(f"{self.base_url}{path}", json=json, timeout=10.0, headers=headers)
 
 
 class AuditClient:

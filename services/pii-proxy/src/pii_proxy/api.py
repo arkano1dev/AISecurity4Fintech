@@ -39,7 +39,13 @@ def make_app(*, verify_token_fn: TokenVerifier | None = None) -> FastAPI:
         return {"ok": True}
 
     @app.post("/pii/mask", response_model=MaskResponse)
-    def mask(payload: MaskRequest) -> MaskResponse:
+    def mask(
+        payload: MaskRequest,
+        _auth: Annotated[
+            dict[str, Any],
+            Depends(require_auth(["pii:mask"], verify_token_fn)),
+        ],
+    ) -> MaskResponse:
         return MaskResponse(redacted=redact_text(payload.text))
 
     @app.post("/pii/vault", response_model=VaultResponse, status_code=201)

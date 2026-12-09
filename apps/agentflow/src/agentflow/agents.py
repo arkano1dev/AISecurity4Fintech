@@ -18,7 +18,7 @@ class RetrievalAgent:
         self._vaultrag = vaultrag
 
     def run(self, message: str, actor_sub: str, token: str) -> dict[str, Any]:
-        masked = self._masker.mask(message)  # defense in depth
+        masked = self._masker.mask(message, token)  # defense in depth
         return self._vaultrag.query(masked, token)
 
 

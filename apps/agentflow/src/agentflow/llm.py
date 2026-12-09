@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Literal, Protocol
 
 import httpx
@@ -70,13 +71,14 @@ class LlmClient:
         return _parse(raw)
 
 
+_FENCE_RE = re.compile(r"^\s*```(?:[A-Za-z0-9_-]+)?\s*\n?(.*?)\n?\s*```\s*$", re.DOTALL)
+
+
 def _parse(raw: str) -> AgentDecision:
     text = raw.strip()
-    if text.startswith("```"):
-        text = text.strip("`")
-        if text.startswith("json"):
-            text = text[4:]
-        text = text.strip()
+    match = _FENCE_RE.match(text)
+    if match:
+        text = match.group(1).strip()
     try:
         return AgentDecision.model_validate_json(text)
     except (ValueError, TypeError) as exc:

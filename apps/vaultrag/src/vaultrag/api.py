@@ -85,7 +85,7 @@ def make_app(
         ],
     ) -> IngestResponse:
         chunks = chunk_text(payload.content, settings.chunk_size, settings.chunk_overlap)
-        redacted = [pii.mask(chunk) for chunk in chunks]
+        redacted = [pii.mask(chunk, _auth["token"]) for chunk in chunks]
         embeddings = embed(redacted)
         store_obj.add_document(payload.doc_id, payload.title)
         for index, (text, embedding) in enumerate(zip(redacted, embeddings, strict=True)):
@@ -110,7 +110,7 @@ def make_app(
     ) -> QueryResponse:
         if not store_obj.chunks():
             raise HTTPException(status_code=409, detail="no documents indexed")
-        masked_question = pii.mask(payload.question)
+        masked_question = pii.mask(payload.question, _auth["token"])
         question_embedding = embed([masked_question])[0]
         hits = retrieve(store_obj.chunks(), question_embedding, settings.top_k)
         context = [chunk.text for _, chunk in hits]

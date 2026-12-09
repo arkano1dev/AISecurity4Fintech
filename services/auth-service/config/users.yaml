@@ -5,10 +5,12 @@ users:
       - chat:send
       - account:read
       - agent:action
+      - pii:mask
   bob:
     password: correct-horse-2
     scopes:
       - chat:send
+      - pii:mask
   support:
     password: support-pass
     scopes:
@@ -18,7 +20,9 @@ users:
       - vaultrag:query
       - pii:store
       - pii:read
+      - pii:mask
   loader:
     password: loader-pass
     scopes:
       - vaultrag:ingest
+      - pii:mask
