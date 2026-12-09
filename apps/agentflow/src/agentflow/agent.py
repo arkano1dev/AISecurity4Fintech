@@ -59,7 +59,7 @@ class Agent:
         self._max_steps = max_steps
 
     def run(self, message: str, *, actor_sub: str, scopes: list[str], token: str) -> dict[str, Any]:
-        masked = self._masker.mask(message)
+        masked = self._masker.mask(message, token)
         self._audit.append(
             actor_sub=actor_sub,
             action="agentflow.dispatch",

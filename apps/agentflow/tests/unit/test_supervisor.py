@@ -8,7 +8,7 @@ from agentflow.tools import AccountService
 
 
 class _FakeMasker:
-    def mask(self, text: str) -> str:
+    def mask(self, text: str, token: str) -> str:
         return text
 
 

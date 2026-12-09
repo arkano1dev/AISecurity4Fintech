@@ -16,7 +16,7 @@ class FakeMasker:
     def __init__(self) -> None:
         self.calls = 0
 
-    def mask(self, text: str) -> str:
+    def mask(self, text: str, token: str) -> str:
         self.calls += 1
         redacted = text
         for raw, label in (

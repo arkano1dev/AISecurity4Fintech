@@ -79,6 +79,10 @@ def require_auth(
         scopes = list(result.get("scopes", []))
         if required_scopes and set(required_scopes) - set(scopes):
             raise HTTPException(status_code=403, detail="insufficient_scope")
-        return {"sub": result.get("sub"), "scopes": scopes}
+        return {
+            "sub": result.get("sub"),
+            "scopes": scopes,
+            "token": credentials.credentials,
+        }
 
     return dependency

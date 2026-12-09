@@ -18,6 +18,7 @@ from audit_log.api import make_app as make_audit_app
 from auth.api import make_app as make_auth_app
 from auth.keys import get_active_private_key
 from pii_proxy.api import make_app as make_pii_app
+from pii_proxy.auth import verify_token as pii_verify_token
 from vaultrag.auth import verify_token
 from vaultrag.clients import AuditClient, PiiClient
 
@@ -52,11 +53,20 @@ def _asgi_client(app: Any) -> httpx.Client:
 
 
 def test_real_pii_redaction_over_http() -> None:
-    # The real pii-proxy app and its real regexes run over an ASGI transport.
-    client = PiiClient("http://pii", client=_asgi_client(make_pii_app()))
+    # The real pii-proxy app and its real regexes run over an ASGI transport,
+    # with the real auth-service JWKS verifying the caller's token.
+    auth_client = _asgi_client(make_auth_app())
+
+    def verify(token: str) -> dict[str, Any]:
+        return pii_verify_token(token, http_client=auth_client)
+
+    pii_app = make_pii_app(verify_token_fn=verify)
+    client = PiiClient("http://pii", client=_asgi_client(pii_app))
+    token = _mint_token(scopes=["pii:mask"])
 
     redacted = client.mask(
-        "IBAN DE89370400440532013000, card 4111 1111 1111 1111, call +49 170 123 4567."
+        "IBAN DE89370400440532013000, card 4111 1111 1111 1111, call +49 170 123 4567.",
+        token,
     )
 
     assert "DE89370400440532013000" not in redacted
